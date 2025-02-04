@@ -1,5 +1,5 @@
 ######################################################################################################################
-# whrandom v2.14 - POSIX compliant random number generator using old or new improved Wichmann-Hill method from 2006. #
+# whrandom v2.16 - POSIX compliant random number generator using old or new improved Wichmann-Hill method from 2006. #
 # Handshake:                                                                                                         #
 # $WH_MAX contains the maximum value for the random number. If set to 0 no limiter will be applied (default: 0).     #
 # $WH_LOOP contains the number of random numbers to be generated. Set it to "U" for an unlimited random number       #
@@ -7,7 +7,7 @@
 # $WH_PREC contains the precision level for the calculation. The lower the level the less percise and thus less      #
 #  random the result will be. Must be between 1 and 9 (default: 9).                                                  #
 # $WH_DEL contains the delimiter used to separate multiple values (default: \n (new line)).                          #
-# $WH_ALGO tells which algorithm will be used - WH_OLD or WH_NEW (default: WH_NEW).                                  #
+# $WH_ALGO tells which algorithm will be used - WH_OLD, WH_NEW or WH_NEW64() (default: WH_NEW).                      #
 # Usage:                                                                                                             #
 # Simply call WH_RANDOM() to generate one or more random numbers. These numbers will be written to stdout.           #
 # The old Wichmann-Hill algorrithm requires 3, the new one 4 seeds each between 1 and 30000. By default, whrandom    #
@@ -24,17 +24,16 @@ WH_DEL="\n"
 WH_ALGO=WH_NEW
 
 # WH_CHECK() - checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it
-#  returns that very number and if not it generates a suitable one using the system clock's millisecond counter.
+#  returns that very number and if not it generates a suitable one using the system clock's nanosecond counter.
 # IN:  $1 should contain an integer between 1 and 30000.
 # OUT: Prints the fitting number to stdout.
 
 WH_CHECK(){
 	if [ -n "${1##*[!0-9]*}" ] && [ $1 -gt 0 ] && [ $1 -le 30000 ]; then
 		printf $1
-	else
+	else # fetch 5 digits of nanoseconds; removes leading zeros & adds 1 to prevent zero; if value is >30000 divide by 4
 		WH_TMP=$(date +%5N)
-		WH_TMP=$((${WH_TMP#${WH_TMP%%[1-9]*}}+1))    # remove leading zeros & add 1 to prevent 0 as value
-		[ $WH_TMP -gt 30000 ] && WH_TMP=$((WH_TMP/4))
+		[ $((WH_TMP=${WH_TMP#${WH_TMP%%[1-9]*}}+1)) -gt 30000 ] && WH_TMP=$(($WH_TMP/4))
 		printf $WH_TMP
 	fi
 }
@@ -48,7 +47,7 @@ WH_OLD(){
 	[ $((WH_S1=171*($WH_S1%177)-2*($WH_S1/177))) -lt 0 ] && WH_S1=$(($WH_S1+30269))
 	[ $((WH_S2=172*($WH_S2%176)-35*($WH_S2/176))) -lt 0 ] && WH_S2=$(($WH_S2+30307))
 	[ $((WH_S3=170*($WH_S3%178)-63*($WH_S3/178))) -lt 0 ] && WH_S3=$(($WH_S3+30323))
-	WH_RND=$((($WH_S1*$WH_F/30269)+($WH_S2*$WH_F/30307)+($WH_S3*$WH_F/30323)))
+	WH_RND=$(($WH_S1*$WH_F/30269+$WH_S2*$WH_F/30307+$WH_S3*$WH_F/30323))
 }
 
 # WH_NEW() - generates a random number using the newer 32bit integer based algorithm.
@@ -61,7 +60,17 @@ WH_NEW(){
 	[ $((WH_S2=47003*($WH_S2%45688)-10479*($WH_S2/45688))) -lt 0 ] && WH_S2=$(($WH_S2+2147483543))
 	[ $((WH_S3=23000*($WH_S3%93368)-19423*($WH_S3/93368))) -lt 0 ] && WH_S3=$(($WH_S3+2147483423))
 	[ $((WH_S4=33000*($WH_S4%65075)-8123*($WH_S4/65075))) -lt 0 ] && WH_S4=$(($WH_S4+2147483123))
-	WH_RND=$((($WH_S1*$WH_F/2147483579)+($WH_S2*$WH_F/2147483543)+($WH_S3*$WH_F/2147483423)+($WH_S4*$WH_F/2147483123)))
+	WH_RND=$(($WH_S1*$WH_F/2147483579+$WH_S2*$WH_F/2147483543+$WH_S3*$WH_F/2147483423+$WH_S4*$WH_F/2147483123))
+}
+
+# WH_NEW64() - same result as WH_NEW(), but uses 64bit integer based algorithm with less steps & thus being slightly faster.
+
+WH_NEW64(){
+	WH_S1=$((11600*$WH_S1%2147483579))
+	WH_S2=$((47003*$WH_S2%2147483543))
+	WH_S3=$((23000*$WH_S3%2147483423))
+	WH_S4=$((33000*$WH_S4%2147483123))
+	WH_RND=$(($WH_S1*$WH_F/2147483579+$WH_S2*$WH_F/2147483543+$WH_S3*$WH_F/2147483423+$WH_S4*$WH_F/2147483123))
 }
 
 # WH_RANDOM() - core function: prepares seeds and generates the output.
