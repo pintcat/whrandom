@@ -1,6 +1,7 @@
 ######################################################################################################################
-# whrandom v2.16 - POSIX compliant random number generator using old or new improved Wichmann-Hill method from 2006. #
+# whrandom v2.19 - POSIX compliant random number generator using old or new improved Wichmann-Hill method from 2006. #
 # Handshake:                                                                                                         #
+# $WH_MIN contains the minimum value for the random number (default: 0).                                             #
 # $WH_MAX contains the maximum value for the random number. If set to 0 no limiter will be applied (default: 0).     #
 # $WH_LOOP contains the number of random numbers to be generated. Set it to "U" for an unlimited random number       #
 #  generation (default: 1).                                                                                          #
@@ -17,6 +18,7 @@
 # random numbers as long as you use the same seeds.                                                                  #
 ######################################################################################################################
 
+WH_MIN=0
 WH_MAX=0
 WH_LOOP=1
 WH_PREC=9
@@ -79,6 +81,7 @@ WH_NEW64(){
 #      $WH_PREC is the precision level. Each seed is multiplied with 10^$WH_PREC to receive a larger, more accurate value.
 #      $WH_LOOP tells how many numbers will be generated. "U" will generate a never ending chain of random numbers.
 #      $WH_RND contains the random number which was handed over by the algorithm for further operations.
+#      $WH_MIN contains the minimum value which will not be underrun by the random number.
 #      $WH_MAX contains the maximum value which will not be exceeded by the random number. 0 leaves the result unaltered.
 #      $WH_DEL contains the delimiter which is placed after each value.
 # OUT: $WH_F contains a decimal factor used by the algorithm to produce larger, more precise random integers.
@@ -87,6 +90,7 @@ WH_NEW64(){
 #      Also prints the random numbers with delimiter appended to stdout.
 
 WH_RANDOM(){
+	[ $WH_MAX -gt 0 ] && [ $WH_MIN -gt $WH_MAX ] && return 1
 	WH_F=10
 	WH_TMP=$WH_PREC
 	while [ $((WH_TMP=$WH_TMP-1)) -gt 0 ]; do
@@ -99,9 +103,10 @@ WH_RANDOM(){
 	WH_SEEDS="$WH_S1 $WH_S2 $WH_S3 $WH_S4"
 	while [ $WH_LOOP = U ] || [ $((WH_TMP=$WH_TMP+1)) -le $WH_LOOP ]; do
 		$WH_ALGO
-		[ $WH_MAX -gt 0 ] && printf $(((($WH_RND%$WH_F*$WH_MAX)+$WH_F*10/18)/$WH_F))"$WH_DEL" || printf $WH_RND"$WH_DEL"
-		# former rounding routine using parameter expansion - faster, but less accurate & less secure (broken in latest bash)
-		#WH_RND=$(($WH_RND%$WH_F*$WH_MAX))
-		#[ $WH_MAX -gt 0 ] && printf "%.0f$WH_DEL" "${WH_RND}e-$WH_PREC" || printf $WH_RND"$WH_DEL"
+		if [ $WH_MAX -gt 0 ]; then
+			[ $((WH_RND=(($WH_RND%$WH_F*$WH_MAX)+$WH_F*10/18)/$WH_F)) -ge $WH_MIN ] && printf $WH_RND"$WH_DEL" || WH_TMP=$(($WH_TMP-1))
+		else
+			[ $WH_RND -ge $WH_MIN ] && printf $WH_RND"$WH_DEL" || WH_TMP=$(($WH_TMP-1))
+		fi
 	done
 }
