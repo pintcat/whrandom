@@ -1,5 +1,5 @@
 ##################################################################################################################################
-# whrandom v2.40 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.41 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. If rejection sampling is used the process    #
@@ -17,10 +17,8 @@
 # use 4 fixed seeds whrandom will always create an identical chain of random numbers as long as you use the same seeds.          #
 ##################################################################################################################################
 
-WH_MIN=0
 WH_LOOP=1
 WH_DEL="\n"
-WH_ALGO=WH_OLD32
 WH_SCALE=fast
 
 WH_CHECK(){ # checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it returns that very
@@ -90,8 +88,8 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 #      Also prints the random numbers with delimiter appended to stdout.
 	WH_TMP=1
 	[ -z "${WH_MAX##*[!0-9]*}" ] || [ $WH_MAX -le 0 ] || [ $WH_MAX -gt 4000000000 ] && WH_MAX=4000000000
-	[ $WH_MIN -ge $WH_MAX ] && return 1
-	case $WH_ALGO in WH_OLD|WH_OLD32|WH_NEW|WH_NEW64);; *) return 1;; esac
+	[ -z "${WH_MIN##*[!0-9]*}" ] || [ $WH_MIN -le 0 ] || [ $WH_MIN -ge $WH_MAX ] && WH_MIN=0
+	case $WH_ALGO in WH_OLD|WH_OLD32|WH_NEW|WH_NEW64);; *) WH_ALGO=WH_OLD32;; esac
 	set -- $(WH_CHECK "$1") $(WH_CHECK "$2") $(WH_CHECK "$3") $(WH_CHECK "$4")
 	WH_S1=$1 WH_S2=$2 WH_S3=$3 WH_S4=$4
 	WH_SEEDS="$WH_S1 $WH_S2 $WH_S3 $WH_S4"
