@@ -1,12 +1,12 @@
 ##################################################################################################################################
-# whrandom v2.41 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.42 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
-# $WH_MAX contains the maximum value for the random number. The limit is 4 billion. If rejection sampling is used the process    #
-#  will slow down significantly if the max value exceeds 999999999 (default: 4000000000).                                        #
+# $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
+#  slow down significantly if the max value exceeds 999999999 (see $WH_SCALE; default: 4000000000).                              #
 # $WH_LOOP tells how many random numbers to be generated. Set it to "U" for an unlimited random number generation (default: 1)   #
 # $WH_DEL contains the delimiter used to separate multiple values (default: \n (new line)).                                      #
-# $WH_ALGO tells which algorithm will be used - WH_OLD, WH_OLD32, WH_NEW or WH_NEW64() (default: WH_OLD32).                      #
+# $WH_ALGO tells which algorithm will be used - WH_OLD, WH_OLD32, WH_NEW or WH_NEW64 (default: WH_OLD32).                        #
 # $WH_SCALE sets the scaling mode if $WH_MIN and/or $WH_MAX is used. Leave empty to trigger the slower, but better rejection     #
 #  sampling method. Set it to anything to trigger a simpler, but slightly faster rounding method (default: fast).                #
 # Usage:                                                                                                                         #
@@ -75,7 +75,7 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 #      $WH_RND contains the random number which was handed over by the algorithm for further operations.
 #      $WH_MIN contains the minimum value which will not be underrun by the random number.
 #      $WH_MAX contains the maximum value which will not be exceeded by the random number.
-#      $WH_ALGO sets one of the four algorithms: WH_OLD, WH_OLD32, WH_NEW & WH_NEW64. Setting it to anything else triggers rc 1.
+#      $WH_ALGO sets one of the four algorithms: WH_OLD, WH_OLD32, WH_NEW & WH_NEW64. Anything else will set the default WH_OLD32.
 #      $WH_DEL contains the delimiter which is placed after each value.
 #      $WH_SCALE tells which method is used to scale the random number. If left empty, rejection sampling is used which is slower, but
 #       with better diffusion & no bias. If set to anything, it uses a slightly faster rounding method with a little worse diffusion.
@@ -89,7 +89,10 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 	WH_TMP=1
 	[ -z "${WH_MAX##*[!0-9]*}" ] || [ $WH_MAX -le 0 ] || [ $WH_MAX -gt 4000000000 ] && WH_MAX=4000000000
 	[ -z "${WH_MIN##*[!0-9]*}" ] || [ $WH_MIN -le 0 ] || [ $WH_MIN -ge $WH_MAX ] && WH_MIN=0
-	case $WH_ALGO in WH_OLD|WH_OLD32|WH_NEW|WH_NEW64);; *) WH_ALGO=WH_OLD32;; esac
+	case $WH_ALGO in
+		WH_OLD|WH_OLD32|WH_NEW|WH_NEW64);;
+		*) WH_ALGO=WH_OLD32;;
+	esac
 	set -- $(WH_CHECK "$1") $(WH_CHECK "$2") $(WH_CHECK "$3") $(WH_CHECK "$4")
 	WH_S1=$1 WH_S2=$2 WH_S3=$3 WH_S4=$4
 	WH_SEEDS="$WH_S1 $WH_S2 $WH_S3 $WH_S4"
