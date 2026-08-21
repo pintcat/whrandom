@@ -27,7 +27,7 @@ WH_CHECK(){ # checks if a value is given, if this value is a number and if it's 
 # OUT: Prints the fitting number to stdout.
 	if [ -n "${1##*[!0-9]*}" ] && [ $1 -gt 0 ] && [ $1 -le 30000 ]; then
 		printf $1
-	else # fetch 5 digits of nanoseconds; removes leading zeros & adds 1 to prevent zero; if value is >30000 divide by 4
+	else # fetch 5 digits of nanoseconds; remove leading zeros & add 1 to prevent zero; if value is >30000 divide by 4
 		WH_TMP=$(date +%5N)
 		[ $((WH_TMP=${WH_TMP#${WH_TMP%%[1-9]*}}+1)) -gt 30000 ] && WH_TMP=$(($WH_TMP/4))
 		printf $WH_TMP
