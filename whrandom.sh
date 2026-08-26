@@ -1,5 +1,5 @@
 ##################################################################################################################################
-# whrandom v2.42 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.44 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
@@ -12,25 +12,25 @@
 # Usage:                                                                                                                         #
 # Simply call WH_RANDOM() to generate one or more random numbers. These numbers will be written to stdout.                       #
 # The old Wichmann-Hill algorrithm requires 3, the new one 4 seeds each between 1 and 30000. By default, whrandom automatically  #
-# creates 4 unique seeds using the millisecond counter of the system clock. Alternatively, you can call WH_RANDOM() with up to 4 #
-# integers. They will be checked and exchanged with automatically generated ones if they don't fit the needs. Note that if you   #
-# use 4 fixed seeds whrandom will always create an identical chain of random numbers as long as you use the same seeds.          #
+# creates 4 unique seeds. Alternatively, you can call WH_RANDOM() with up to 4 integers. They will be checked and exchanged with #
+# automatically generated ones if they don't fit the needs. Note that if you use 4 fixed seeds whrandom will always create an    #
+# identical chain of random numbers as long as you use the same seeds.                                                           #
 ##################################################################################################################################
 
 WH_LOOP=1
 WH_DEL="\n"
 WH_SCALE=fast
+WH_STRING=$(date)
 
-WH_CHECK(){ # checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it returns that very
-#             number and if not it generates a suitable one using the system clock's nanosecond counter.
+WH_CHECK(){ # Checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it returns that very
+#             number and if not it generates a suitable one by calculating a checksum from a string containing the current date.
 # IN:  $1 should contain an integer between 1 and 30000.
 # OUT: Prints the fitting number to stdout.
 	if [ -n "${1##*[!0-9]*}" ] && [ $1 -gt 0 ] && [ $1 -le 30000 ]; then
-		printf $1
-	else # fetch 5 digits of nanoseconds; remove leading zeros & add 1 to prevent zero; if value is >30000 divide by 4
-		WH_TMP=$(date +%5N)
-		[ $((WH_TMP=${WH_TMP#${WH_TMP%%[1-9]*}}+1)) -gt 30000 ] && WH_TMP=$(($WH_TMP/4))
-		printf $WH_TMP
+		printf '%s' "$1"
+	else # Fetch current date and time, calculate its checksum and modulo 30000 to narrow it down to the required range.
+		printf '%s' $(($(printf '%s' "$WH_STRING" | cksum | cut -d" " -f1)%30000+1))
+		WH_STRING=${WH_STRING#?}${WH_STRING%"${WH_STRING#?}"} # Rotate 1 sign to the left to ensure a different checksum.
 	fi
 }
 
