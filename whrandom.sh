@@ -1,14 +1,15 @@
 ##################################################################################################################################
-# whrandom v2.44 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.45 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
 #  slow down significantly if the max value exceeds 999999999 (see $WH_SCALE; default: 4000000000).                              #
-# $WH_LOOP tells how many random numbers to be generated. Set it to "U" for an unlimited random number generation (default: 1)   #
+# $WH_LOOP tells how many random numbers to be generated. Set it to "U" for an unlimited random number generation (default: 1).  #
 # $WH_DEL contains the delimiter used to separate multiple values (default: \n (new line)).                                      #
 # $WH_ALGO tells which algorithm will be used - WH_OLD, WH_OLD32, WH_NEW or WH_NEW64 (default: WH_OLD32).                        #
 # $WH_SCALE sets the scaling mode if $WH_MIN and/or $WH_MAX is used. Leave empty to trigger the slower, but better rejection     #
 #  sampling method. Set it to anything to trigger a simpler, but slightly faster rounding method (default: fast).                #
+# $WH_INIT contains a string which is used to generate seeds via checksum. (default: current date/time if unset).                #
 # Usage:                                                                                                                         #
 # Simply call WH_RANDOM() to generate one or more random numbers. These numbers will be written to stdout.                       #
 # The old Wichmann-Hill algorrithm requires 3, the new one 4 seeds each between 1 and 30000. By default, whrandom automatically  #
@@ -20,17 +21,19 @@
 WH_LOOP=1
 WH_DEL="\n"
 WH_SCALE=fast
-WH_STRING=$(date)
 
 WH_CHECK(){ # Checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it returns that very
 #             number and if not it generates a suitable one by calculating a checksum from a string containing the current date.
 # IN:  $1 should contain an integer between 1 and 30000.
+#      $WH_INIT contains a string to generate seeds via checksum. Set it to whatever you want. If empty, the current date/time is
+#       used as string. It will then rotate left whith each iteration to ensure a unique value.
 # OUT: Prints the fitting number to stdout.
+	[ -z "$WH_INIT" ] && WH_INIT=$(date)
 	if [ -n "${1##*[!0-9]*}" ] && [ $1 -gt 0 ] && [ $1 -le 30000 ]; then
 		printf '%s' "$1"
-	else # Fetch current date and time, calculate its checksum and modulo 30000 to narrow it down to the required range.
-		printf '%s' $(($(printf '%s' "$WH_STRING" | cksum | cut -d" " -f1)%30000+1))
-		WH_STRING=${WH_STRING#?}${WH_STRING%"${WH_STRING#?}"} # Rotate 1 sign to the left to ensure a different checksum.
+	else # Calculate checksum and then modulo 30000 to narrow it down to the required range. Then rotate 1 sign to the left.
+		printf '%s' $(($(printf '%s' "$WH_INIT" | cksum | cut -d" " -f1)%30000+1))
+		WH_INIT=${WH_INIT#?}${WH_INIT%"${WH_INIT#?}"}
 	fi
 }
 
