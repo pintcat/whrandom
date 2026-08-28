@@ -1,5 +1,5 @@
 ##################################################################################################################################
-# whrandom v2.45 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.46 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
@@ -23,15 +23,15 @@ WH_DEL="\n"
 WH_SCALE=fast
 
 WH_CHECK(){ # Checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it returns that very
-#             number and if not it generates a suitable one by calculating a checksum from a string containing the current date.
+#             number and if not it generates a suitable one by calculating a checksum from a string in $WH_INIT.
 # IN:  $1 should contain an integer between 1 and 30000.
 #      $WH_INIT contains a string to generate seeds via checksum. Set it to whatever you want. If empty, the current date/time is
-#       used as string. It will then rotate left whith each iteration to ensure a unique value.
+#       used as string. It will rotate left with each iteration to ensure a unique value.
 # OUT: Prints the fitting number to stdout.
-	[ -z "$WH_INIT" ] && WH_INIT=$(date)
 	if [ -n "${1##*[!0-9]*}" ] && [ $1 -gt 0 ] && [ $1 -le 30000 ]; then
 		printf '%s' "$1"
 	else # Calculate checksum and then modulo 30000 to narrow it down to the required range. Then rotate 1 sign to the left.
+		[ -z "$WH_INIT" ] && WH_INIT=$(date)
 		printf '%s' $(($(printf '%s' "$WH_INIT" | cksum | cut -d" " -f1)%30000+1))
 		WH_INIT=${WH_INIT#?}${WH_INIT%"${WH_INIT#?}"}
 	fi
