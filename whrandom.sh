@@ -1,5 +1,5 @@
 ##################################################################################################################################
-# whrandom v2.46 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.47 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
@@ -30,7 +30,7 @@ WH_CHECK(){ # Checks if a value is given, if this value is a number and if it's 
 # OUT: Prints the fitting number to stdout.
 	if [ -n "${1##*[!0-9]*}" ] && [ $1 -gt 0 ] && [ $1 -le 30000 ]; then
 		printf '%s' "$1"
-	else # Calculate checksum and then modulo 30000 to narrow it down to the required range. Then rotate 1 sign to the left.
+	else # Calculate checksum of date, then modulo 30000 to narrow it down to the required range. Then rotate 1 sign to the left.
 		[ -z "$WH_INIT" ] && WH_INIT=$(date)
 		printf '%s' $(($(printf '%s' "$WH_INIT" | cksum | cut -d" " -f1)%30000+1))
 		WH_INIT=${WH_INIT#?}${WH_INIT%"${WH_INIT#?}"}
@@ -106,13 +106,13 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 				WH_LO=$(($WH_RND%1000000000))
 				$WH_ALGO
 				WH_HI=$(($WH_RND%(($WH_RNG+999999999)/1000000000)))
-				[ $((WH_RND=$WH_HI*1000000000+$WH_LO)) -lt $WH_RNG ] && printf $(($WH_RND+$WH_MIN))"$WH_DEL" || WH_TMP=$(($WH_TMP-1))
+				[ $((WH_RND=$WH_HI*1000000000+$WH_LO)) -lt $WH_RNG ] && printf "%d%b" "$(($WH_RND+$WH_MIN))" "$WH_DEL" || WH_TMP=$(($WH_TMP-1))
 			else
 				WH_LMT=$((1000000000/$WH_RNG*$WH_RNG))
-				[ $((WH_RND=$WH_RND%1000000000)) -lt $WH_LMT ] && printf $(($WH_RND%$WH_RNG+$WH_MIN))"$WH_DEL" || WH_TMP=$(($WH_TMP-1))
+				[ $((WH_RND=$WH_RND%1000000000)) -lt $WH_LMT ] && printf "%d%b" "$(($WH_RND%$WH_RNG+$WH_MIN))" "$WH_DEL" || WH_TMP=$(($WH_TMP-1))
 			fi
 		else
-			printf $(((($WH_RND%1000000000*($WH_MAX-$WH_MIN)+555555555)/1000000000)+$WH_MIN))"$WH_DEL"
+			printf "%d%b" "$(((($WH_RND%1000000000*($WH_MAX-$WH_MIN)+555555555)/1000000000)+$WH_MIN))" "$WH_DEL"
 		fi
 	done
 }
