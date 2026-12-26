@@ -29,7 +29,7 @@ WH_CHECK(){ # Checks if a value is given, if this value is a number and if it's 
 	for WH_ARG in "$@"; do
 		if [ -n "${WH_ARG##*[!0-9]*}" ] && [ ${#WH_ARG} -le 5 ] && [ $WH_ARG -gt 0 ] && [ $WH_ARG -le 30000 ]; then
 			WH_SEEDS="${WH_SEEDS:+$WH_SEEDS }$((${WH_ARG#${WH_ARG%%[1-9]*}}))"
-		else # 1st run: get checksum of date, modulo 30000 to narrow it down to required range. Every other run: rotate to the left.
+		else # 1st run: get date string. Every other run: rotate left, get hash & modulo 30000 to narrow it down to required range.
 			[ -z "$WH_INI" ] && WH_INI=$(date) || WH_INI=${WH_INI#?}${WH_INI%"${WH_INI#?}"}
 			WH_SEEDS="${WH_SEEDS:+$WH_SEEDS }$(($(printf '%s' "$WH_INI" | cksum | cut -d" " -f1)%30000+1))"
 		fi
