@@ -1,5 +1,5 @@
 ##################################################################################################################################
-# whrandom v2.50 - POSIX compliant random number generator using old or new improved Wichmann-Hill method.                       #
+# whrandom v2.51 - (mostly) POSIX compliant random number generator using old or new improved Wichmann-Hill method.              #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
@@ -75,6 +75,7 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 # IN:  $1, $2, $3 and $4 may contain integers between 1 and 30000 to be used as seeds. These values will be checked and - if not
 #       suitable - replaced with auto generated ones.
 #      $WH_LOOP tells how many numbers will be generated. Set it to 0 to generate a never ending chain of random numbers.
+#       Must not exceed 999999999999999999 (10^18-1).
 #      $WH_RND contains the random number which was handed over by the algorithm for further operations.
 #      $WH_MIN contains the minimum value which will not be underrun by the random number.
 #      $WH_MAX contains the maximum value which will not be exceeded by the random number.
@@ -82,6 +83,7 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 #      $WH_DEL contains the delimiter which is placed after each value.
 #      $WH_SCALE tells which method is used to scale the random number. If left empty, rejection sampling is used which is slower, but
 #       with better diffusion & no bias. If set to anything, it uses a slightly faster rounding method with a little worse diffusion.
+#       If $WH_MIN & $WH_MAX are set to their default values (=maximum range) no scaling is applied at all.
 # OUT: $WH_SEEDS contains the original seeds used for the 1st iteration.
 #      $WH_RNG is the range from $WH_MIN to $WH_MAX.
 #      $WH_LMT is the largest multiple of $WH_RNG which is still < or = 1000000000.
@@ -89,9 +91,9 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 #      $WH_HI contains the block index to decide which range above 999999999 is used in addition to $WH_LO.
 #      $WH_RND contains the current random number
 #      Also prints the random numbers with delimiter appended to stdout.
-	[ -z "${WH_LOOP##*[!0-9]*}" ] && WH_LOOP=2 || WH_LOOP=$(($WH_LOOP+($WH_LOOP!=0)))
-	[ -z "${WH_MAX##*[!0-9]*}" ] || [ $WH_MAX -le 0 ] || [ $WH_MAX -gt 4000000000 ] && WH_MAX=4000000000
-	[ -z "${WH_MIN##*[!0-9]*}" ] || [ $WH_MIN -le 0 ] || [ $WH_MIN -ge $WH_MAX ] && WH_MIN=0
+	[ -z "${WH_LOOP##*[!0-9]*}" ] || [ ${#WH_LOOP} -gt 18 ] && WH_LOOP=2 || WH_LOOP=$(($WH_LOOP+($WH_LOOP!=0)))
+	[ -z "${WH_MAX##*[!0-9]*}" ] || [ ${#WH_MAX} -gt 10 ] || [ $WH_MAX -le 0 ] || [ $WH_MAX -gt 4000000000 ] && WH_MAX=4000000000
+	[ -z "${WH_MIN##*[!0-9]*}" ] || [ ${#WH_MIN} -gt 10 ] || [ $WH_MIN -le 0 ] || [ $WH_MIN -ge $WH_MAX ] && WH_MIN=0
 	case $WH_ALGO in
 		WH_OLD|WH_OLD32|WH_NEW|WH_NEW64);;
 		*) WH_ALGO=WH_OLD32;;
@@ -99,8 +101,10 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 	set -- $(WH_CHECK "$1" "$2" "$3" "$4")
 	WH_SEEDS=${WH_S1=$1}\ ${WH_S2=$2}\ ${WH_S3=$3}\ ${WH_S4=$4}
 	while [ $((WH_LOOP=$WH_LOOP-1)) -ne 0 ]; do
-	$WH_ALGO
-		if [ -z $WH_SCALE ]; then
+		$WH_ALGO
+		if [ $(($WH_MAX-$WH_MIN)) -eq 4000000000 ]; then
+			printf "%d%b" $WH_RND "$WH_DEL"
+		elif [ -z $WH_SCALE ]; then
 			if [ $((WH_RNG=$WH_MAX-$WH_MIN+1)) -gt 1000000000 ]; then
 				WH_LO=$(($WH_RND%1000000000))
 				$WH_ALGO
