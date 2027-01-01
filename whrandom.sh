@@ -1,5 +1,5 @@
 ##################################################################################################################################
-# whrandom v2.51 - (mostly) POSIX compliant random number generator using old or new improved Wichmann-Hill method.              #
+# whrandom v2.52 - (mostly) POSIX compliant random number generator using old or new improved Wichmann-Hill method.              #
 # Handshake:                                                                                                                     #
 # $WH_MIN contains the minimum value for the random number (default: 0).                                                         #
 # $WH_MAX contains the maximum value for the random number. The limit is 4 billion. Using rejection sampling, the process will   #
@@ -19,23 +19,6 @@
 
 WH_DEL="\n"
 WH_SCALE=fast
-
-WH_CHECK(){ # Checks if a value is given, if this value is a number and if it's between 1 and 30000. If so it returns that very
-#             number and if not it generates a suitable one by calculating a checksum from current date-string.
-# IN:  $1 should contain one or more integer between 1 and 30000. If WH_CHECK() is called without any argument it exits with empty
-#       output. Empty positional parameters ($1, $2, etc) are still considered as argument.
-# OUT: $WH_SEEDS carries a string with one or more valid values each separated by a space which are then printed to stdout.
-	unset WH_INI WH_SEEDS
-	for WH_ARG in "$@"; do
-		if [ -n "${WH_ARG##*[!0-9]*}" ] && [ ${#WH_ARG} -le 5 ] && [ $WH_ARG -gt 0 ] && [ $WH_ARG -le 30000 ]; then
-			WH_SEEDS="${WH_SEEDS:+$WH_SEEDS }$((${WH_ARG#${WH_ARG%%[1-9]*}}))"
-		else # 1st run: get date string. Every other run: rotate left, get hash & modulo 30000 to narrow it down to required range.
-			[ -z "$WH_INI" ] && WH_INI=$(date) || WH_INI=${WH_INI#?}${WH_INI%"${WH_INI#?}"}
-			WH_SEEDS="${WH_SEEDS:+$WH_SEEDS }$(($(printf '%s' "$WH_INI" | cksum | cut -d" " -f1)%30000+1))"
-		fi
-	done
-	printf '%s' "$WH_SEEDS"
-}
 
 WH_OLD(){ # generates a random number using the older 16bit integer based algorithm.
 # IN:  $WH_S1, $WH_S2 & $WH_S3 contain the values (seeds) needed by the algorithm for computation.
@@ -98,8 +81,18 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 		WH_OLD|WH_OLD32|WH_NEW|WH_NEW64);;
 		*) WH_ALGO=WH_OLD32;;
 	esac
-	set -- $(WH_CHECK "$1" "$2" "$3" "$4")
-	WH_SEEDS=${WH_S1=$1}\ ${WH_S2=$2}\ ${WH_S3=$3}\ ${WH_S4=$4}
+	unset WH_INI WH_SEEDS
+	set -- "$1" "$2" "$3" "$4"
+	for WH_ARG in "$@"; do # Check if input strings are suitable as seeds.
+		if [ -n "${WH_ARG##*[!0-9]*}" ] && [ ${#WH_ARG} -le 5 ] && [ $WH_ARG -gt 0 ] && [ $WH_ARG -le 30000 ]; then
+			WH_SEEDS="${WH_SEEDS:+$WH_SEEDS }$((${WH_ARG#${WH_ARG%%[1-9]*}}))"
+		else # 1st run: get date string. Every other run: rotate left, get hash & modulo 30000 to narrow it down to required range.
+			[ -z "$WH_INI" ] && WH_INI=$(date) || WH_INI=${WH_INI#?}${WH_INI%"${WH_INI#?}"}
+			WH_SEEDS="${WH_SEEDS:+$WH_SEEDS }$(($(printf '%s' "$WH_INI" | cksum | cut -d" " -f1)%30000+1))"
+		fi
+	done
+	set -- $WH_SEEDS
+	WH_S1=$1 WH_S2=$2 WH_S3=$3 WH_S4=$4
 	while [ $((WH_LOOP=$WH_LOOP-1)) -ne 0 ]; do
 		$WH_ALGO
 		if [ $(($WH_MAX-$WH_MIN)) -eq 4000000000 ]; then
@@ -118,5 +111,5 @@ WH_RANDOM(){ # core function: prepares seeds and generates the output.
 			printf "%d%b" "$(((($WH_RND%1000000000*($WH_MAX-$WH_MIN)+555555555)/1000000000)+$WH_MIN))" "$WH_DEL"
 		fi
 	done
-	unset WH_S1 WH_S2 WH_S3 WH_S4 WH_MIN WH_MAX WH_LOOP
+	unset WH_MIN WH_MAX WH_LOOP
 }
